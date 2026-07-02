@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block content %}
+{% if notice %}
+  <div class="alert alert-success alert-dismissible fade show" role="alert">
+    {{ notice }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+{% endif %}
+{% if error %}
+  <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    {{ error }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card"><div class="card-body"><div>今日新增监管动态</div><div class="metric">{{ today_added_docs }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div>今日变更监管动态</div><div class="metric">{{ today_updated_docs }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div>监管动态总数</div><div class="metric">{{ legal_doc_count }}</div></div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header fw-bold">重要信息提示</div>
+      <div class="card-body">
+        {% if important_analyses %}
+          {% for analysis in important_analyses %}
+            {% set doc = documents.get(analysis.target_id) %}
+            <div class="border-bottom pb-3 mb-3">
+              <div class="d-flex justify-content-between">
+                <h5 class="mb-1">{{ doc.title if doc else analysis.target_id }}</h5>
+                <span class="badge text-bg-{{ 'danger' if analysis.importance_level == 'critical' else 'warning' }}">{{ analysis.importance_level }}</span>
+              </div>
+              <div class="text-muted small">{{ doc.authority if doc else "" }} · {{ doc.published_date if doc else "" }}</div>
+              <p class="mt-2 mb-2">{{ analysis.summary_cn or "暂无摘要" }}</p>
+              {% if doc %}
+                <a class="btn btn-sm btn-outline-primary" href="/regulatory/dynamics/{{ doc.id }}">查看详情</a>
+                {% if doc.markdown_path %}
+                  <a class="btn btn-sm btn-outline-secondary" href="/regulatory/dynamics/{{ doc.id }}/markdown">查看 Markdown</a>
+                {% endif %}
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="mb-0 text-muted">暂无 high / critical 事项。</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-bold">最近变更事件</div>
+      <div class="card-body table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th>时间</th><th>类型</th><th>来源</th><th>标题</th><th>等级</th></tr></thead>
+          <tbody>
+          {% for event in recent_events %}
+            <tr><td>{{ event.created_at }}</td><td>{{ event.event_type }}</td><td>{{ event.source }}</td><td>{{ event.title }}</td><td>{{ event.severity }}</td></tr>
+          {% else %}
+            <tr><td colspan="5" class="text-muted">暂无变更事件</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-header fw-bold">手动触发</div>
+      <div class="card-body d-grid gap-2">
+        <a class="btn btn-primary" href="/regulatory/dynamics">监管动态</a>
+        <a class="btn btn-outline-primary" href="/regulatory/interests">兴趣主题</a>
+        <form method="post" action="/regulatory/run/bis" class="manual-action"><button class="btn btn-outline-dark w-100" data-running-label="BIS 运行中...">运行 BIS</button></form>
+        <form method="post" action="/regulatory/run/ofac" class="manual-action"><button class="btn btn-outline-dark w-100" data-running-label="OFAC 运行中...">运行 OFAC</button></form>
+        <form method="post" action="/regulatory/run/eu_trade" class="manual-action"><button class="btn btn-outline-dark w-100" data-running-label="EU Trade 运行中...">运行 EU Trade</button></form>
+        <form method="post" action="/regulatory/run/all" class="manual-action"><button class="btn btn-outline-dark w-100" data-running-label="监管源运行中...">运行全部监管源</button></form>
+        <form method="post" action="/regulatory/analyze/retry" class="manual-action"><button class="btn btn-outline-success w-100" data-running-label="分析重试中...">重试缺失监管分析</button></form>
+        <div class="form-text">监控任务会直接写入本地归档；运行期间请等待页面返回首页。</div>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header fw-bold">统计</div>
+      <div class="card-body">
+        <p>监管动态：{{ legal_doc_count }}</p>
+        <p>最近监控：{{ last_fetch_run.started_at if last_fetch_run else "尚未运行" }}</p>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header fw-bold">数据源状态</div>
+      <ul class="list-group list-group-flush">
+        {% for source in sources %}
+          <li class="list-group-item d-flex justify-content-between"><span>{{ source.name }}</span><span>{{ "启用" if source.enabled else "停用" }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-bold">系统路径</div>
+      <div class="card-body">
+        {% for label, path in system_paths.items() %}
+          <div class="small text-muted">{{ label }}</div>
+          <div class="path-text mb-2">{{ path }}</div>
+        {% endfor %}
+        <a class="btn btn-sm btn-outline-secondary" href="/system/logs">查看运行日志</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll("form.manual-action").forEach((form) => {
+    form.addEventListener("submit", () => {
+      const button = form.querySelector("button");
+      if (!button) return;
+      button.disabled = true;
+      button.textContent = button.dataset.runningLabel || "运行中...";
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card mb-4">
+  <div class="card-header fw-bold">系统路径</div>
+  <div class="card-body table-responsive">
+    <table class="table table-sm">
+      <tbody>
+      {% for label, path in paths.items() %}
+        <tr><th>{{ label }}</th><td class="path-text">{{ path }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header fw-bold">最近运行日志</div>
+  <div class="card-body table-responsive">
+    <table class="table table-hover table-sm">
+      <thead><tr><th>时间</th><th>组件</th><th>状态</th><th>消息</th><th>关联</th><th>路径</th></tr></thead>
+      <tbody>
+      {% for log in logs %}
+        <tr>
+          <td>{{ log.created_at }}</td>
+          <td>{{ log.component }}</td>
+          <td><span class="badge text-bg-{{ 'success' if log.status == 'success' else 'warning' }}">{{ log.status }}</span></td>
+          <td>{{ log.message }}</td>
+          <td>{{ log.related_table or "" }} {{ log.related_id or "" }}</td>
+          <td class="path-text">{{ log.path or "" }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-muted">暂无运行日志</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

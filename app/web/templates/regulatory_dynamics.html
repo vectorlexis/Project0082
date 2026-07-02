@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body">
+    <form class="row g-2" method="get" action="/regulatory/dynamics">
+      <div class="col-md-2">
+        <select class="form-select" name="source">
+          <option value="" {% if not source %}selected{% endif %}>全部来源</option>
+          {% for item in source_options %}
+            <option value="{{ item }}" {% if source == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" name="importance">
+          <option value="" {% if not importance %}selected{% endif %}>全部重要性</option>
+          {% for item in ["critical","high","medium","low","unknown"] %}
+            <option value="{{ item }}" {% if importance == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" name="relevance">
+          <option value="" {% if not relevance %}selected{% endif %}>全部相关性</option>
+          <option value="matched" {% if relevance == "matched" %}selected{% endif %}>已命中兴趣</option>
+          <option value="unmatched" {% if relevance == "unmatched" %}selected{% endif %}>未命中兴趣</option>
+        </select>
+      </div>
+      <div class="col-md-2"><input class="form-control" type="date" name="date" value="{{ date }}"></div>
+      <div class="col-md-2">
+        <select class="form-select" name="status">
+          <option value="" {% if not status %}selected{% endif %}>全部正文状态</option>
+          {% for item in ["ready","metadata_only","pending","failed"] %}
+            <option value="{{ item }}" {% if status == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">筛选</button></div>
+      <div class="col-md-10">
+        <input class="form-control" name="tag" placeholder="标签过滤，如 source:bis / category:sanctions_list_updates" value="{{ tag }}">
+      </div>
+      <div class="col-md-2"><a class="btn btn-outline-secondary w-100" href="/regulatory/dynamics">重置</a></div>
+    </form>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">监管动态：{{ total }}</h4>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-primary" href="/regulatory/interests">兴趣主题</a>
+  </div>
+</div>
+
+{% if tag_options %}
+  <div class="mb-3 tag-cloud">
+    {% for item in tag_options %}
+      <a class="badge text-bg-light border text-decoration-none" href="/regulatory/dynamics?tag={{ item }}">{{ item }}</a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="regulatory-list">
+  {% for document in documents %}
+    {% set analysis = analyses.get(document.id) %}
+    {% set matches = matches_by_doc.get(document.id, []) %}
+    <article class="regulatory-item">
+      <div class="d-flex justify-content-between gap-3">
+        <div>
+          <h5 class="mb-1"><a href="/regulatory/dynamics/{{ document.id }}">{{ document.title }}</a></h5>
+          <div class="text-muted small">{{ document.jurisdiction }} · {{ document.authority }} · {{ document.published_date_iso or document.published_date or "日期未知" }}</div>
+        </div>
+        <div class="text-end">
+          <span class="badge text-bg-{{ 'danger' if analysis and analysis.importance_level == 'critical' else 'warning' if analysis and analysis.importance_level == 'high' else 'secondary' }}">{{ analysis.importance_level if analysis else "pending" }}</span>
+          <div class="small text-muted mt-1">{{ document.content_status }}</div>
+        </div>
+      </div>
+      <p class="mt-2 mb-2">{{ (analysis.summary_cn if analysis and analysis.summary_cn else document.abstract or document.content_text or "")[:360] }}</p>
+      {% if matches %}
+        <div class="small mb-2">
+          {% for match in matches[:3] %}
+            <span class="badge text-bg-{{ 'success' if match.is_match else 'light' }}">{{ match.interest.name }} · {{ "%.0f"|format(match.score * 100) }}% · {{ match.importance }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="tag-row">
+        {% for item in (document.normalized_tags_json or [])[:12] %}
+          <span class="badge text-bg-light border">{{ item }}</span>
+        {% endfor %}
+      </div>
+      <div class="mt-2 d-flex gap-2">
+        <a class="btn btn-sm btn-outline-primary" href="/regulatory/dynamics/{{ document.id }}">详情</a>
+        {% if document.markdown_path %}
+          <a class="btn btn-sm btn-outline-secondary" href="/regulatory/dynamics/{{ document.id }}/markdown">Markdown</a>
+        {% endif %}
+        {% if document.official_url %}
+          <a class="btn btn-sm btn-outline-secondary" href="{{ document.official_url }}">原文</a>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <div class="empty-state">暂无监管动态。可以从首页手动运行 BIS、OFAC 或 EU Trade 监控。</div>
+  {% endfor %}
+</div>
+
+{% if pages > 1 %}
+  <nav class="mt-3">
+    <ul class="pagination pagination-sm">
+      {% for p in range(1, pages + 1) %}
+        <li class="page-item {{ 'active' if p == page else '' }}">
+          <a class="page-link" href="/regulatory/dynamics?page={{ p }}&source={{ source }}&tag={{ tag }}&importance={{ importance }}&relevance={{ relevance }}&date={{ date }}&status={{ status }}">{{ p }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}

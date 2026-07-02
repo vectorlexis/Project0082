@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% block content %}
+{% set is_advanced = filters.search_mode == "advanced" %}
+<div class="search-workbench mb-4">
+  <form method="get" action="/csl/records" id="subject-search-form">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+      <div>
+        <h2 class="h4 mb-1">主体检索</h2>
+        <div class="text-muted small">结果始终按主体展示；同一主体命中多个清单时，会集中显示所有官方记录。</div>
+      </div>
+      <div class="btn-group" role="group" aria-label="选择检索模式">
+        <input type="radio" class="btn-check" name="search_mode" id="mode-simple" value="simple" {% if not is_advanced %}checked{% endif %}>
+        <label class="btn btn-outline-primary" for="mode-simple">综合检索</label>
+        <input type="radio" class="btn-check" name="search_mode" id="mode-advanced" value="advanced" {% if is_advanced %}checked{% endif %}>
+        <label class="btn btn-outline-primary" for="mode-advanced">高级字段检索</label>
+      </div>
+    </div>
+
+    <fieldset id="simple-search-fields" class="mb-3">
+      <label class="form-label fw-semibold" for="q">综合检索</label>
+      <div class="input-group">
+        <input class="form-control form-control-lg" id="q" name="q" placeholder="输入名称、别名、中文名、编号、地址、许可要求、公告号等任意关键词" value="{{ filters.q }}">
+        <button class="btn btn-primary px-4">搜索主体</button>
+      </div>
+      <div class="form-text">适合快速查询。使用综合检索时，高级字段条件不会参与本次检索。</div>
+    </fieldset>
+
+    <fieldset id="advanced-search-fields" class="advanced-search-panel">
+      <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+        <div>
+          <h3 class="h5 mb-1">高级字段检索</h3>
+          <div class="text-muted small">只按下方填写的字段筛选；综合检索框不会参与高级检索。</div>
+        </div>
+        <button class="btn btn-primary px-4">搜索主体</button>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label fw-semibold" for="name">名称 / 别名</label>
+          <input class="form-control" id="name" name="name" value="{{ filters.name }}" placeholder="如 Sophgo 或 Beijing Sophgo">
+          <div class="form-text">检索官方名称、替代名称、主体主名称。</div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label fw-semibold" for="address">地址</label>
+          <input class="form-control" id="address" name="address" value="{{ filters.address }}" placeholder="街道、城市、省州、邮编、国家均可">
+          <div class="form-text">例如输入 Nanjing 会命中地址中含 Nanjing 的主体。</div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label class="form-label fw-semibold" for="source">清单来源</label>
+          <select class="form-select" id="source" name="source">
+            <option value="" {% if not filters.source %}selected{% endif %}>不限</option>
+            {% for option in filter_options.sources %}
+              <option value="{{ option.value }}" title="{{ option.title }}" {% if filters.source == option.value %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">按预设清单缩写筛选，例如 SDN、EL、UVL、DPL、MEU。</div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="jurisdiction">措施所属法域</label>
+          <select class="form-select" id="jurisdiction" name="jurisdiction">
+            <option value="" {% if not filters.jurisdiction %}selected{% endif %}>不限</option>
+            {% for option in filter_options.jurisdictions %}
+              <option value="{{ option.value }}" {% if filters.jurisdiction == option.value %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">指发布管制或制裁措施的法域，使用统一代码。</div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="country">主体国家/地区</label>
+          <select class="form-select" id="country" name="country">
+            <option value="" {% if not filters.country %}selected{% endif %}>不限</option>
+            {% for option in filter_options.countries %}
+              <option value="{{ option.value }}" {% if filters.country == option.value %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">主体地址或国别字段按 ISO 3166-1 两位代码清洗；欧盟、港澳台单独区分。</div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="type">主体类型</label>
+          <select class="form-select" id="type" name="type">
+            <option value="" {% if not filters.type %}selected{% endif %}>不限</option>
+            {% for option in filter_options.types %}
+              <option value="{{ option.value }}" {% if filters.type == option.value %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="program">Program</label>
+          <input class="form-control" id="program" name="program" value="{{ filters.program }}" placeholder="如 RUSSIA-EO14024、SDGT">
+          <div class="form-text">制裁/管制项目代码。</div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="identifier">Identifier</label>
+          <input class="form-control" id="identifier" name="identifier" value="{{ filters.identifier }}" placeholder="护照、注册号、SWIFT、IMO 等">
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="csl_id">CSL ID</label>
+          <input class="form-control" id="csl_id" name="csl_id" value="{{ filters.csl_id }}" placeholder="官方 CSL id">
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="entity_number">Entity Number</label>
+          <input class="form-control" id="entity_number" name="entity_number" value="{{ filters.entity_number }}" placeholder="官方 entity_number">
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="federal_register_notice">Federal Register Notice</label>
+          <input class="form-control" id="federal_register_notice" name="federal_register_notice" value="{{ filters.federal_register_notice }}" placeholder="如 90 FR 4621">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="license_requirement">License Requirement</label>
+          <input class="form-control" id="license_requirement" name="license_requirement" value="{{ filters.license_requirement }}" placeholder="许可要求中的关键词">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="license_policy">License Policy</label>
+          <input class="form-control" id="license_policy" name="license_policy" value="{{ filters.license_policy }}" placeholder="如 Presumption of denial">
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="start_date">Start Date</label>
+          <input class="form-control" id="start_date" name="start_date" value="{{ filters.start_date }}" placeholder="如 2025-01-16">
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="end_date">End Date</label>
+          <input class="form-control" id="end_date" name="end_date" value="{{ filters.end_date }}" placeholder="如 2026-01-16">
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="verification_status">人工核对状态</label>
+          <select class="form-select" id="verification_status" name="verification_status">
+            <option value="" {% if not filters.verification_status %}selected{% endif %}>不限</option>
+            {% for option in filter_options.verification_statuses %}
+              <option value="{{ option.value }}" {% if filters.verification_status == option.value %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="chinese_name">人工中文名</label>
+          <input class="form-control" id="chinese_name" name="chinese_name" value="{{ filters.chinese_name }}" placeholder="主体人工校对中文名">
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="unified_social_credit_code">统一社会信用代码</label>
+          <input class="form-control" id="unified_social_credit_code" name="unified_social_credit_code" value="{{ filters.unified_social_credit_code }}">
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="taxpayer_id">纳税人识别号</label>
+          <input class="form-control" id="taxpayer_id" name="taxpayer_id" value="{{ filters.taxpayer_id }}">
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="registration_number">注册号</label>
+          <input class="form-control" id="registration_number" name="registration_number" value="{{ filters.registration_number }}">
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label fw-semibold" for="legal_representative">法定代表人</label>
+          <input class="form-control" id="legal_representative" name="legal_representative" value="{{ filters.legal_representative }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="parent_company">母公司</label>
+          <input class="form-control" id="parent_company" name="parent_company" value="{{ filters.parent_company }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="remarks">Remarks</label>
+          <input class="form-control" id="remarks" name="remarks" value="{{ filters.remarks }}" placeholder="官方备注中的关键词">
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="d-flex justify-content-between align-items-center mt-3">
+      <a class="btn btn-outline-secondary" href="/csl/records">清空条件</a>
+      <div class="text-muted small">当前模式：{{ "高级字段检索" if is_advanced else "综合检索" }}</div>
+    </div>
+  </form>
+</div>
+
+<section class="result-surface">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h3 class="h5 mb-1">主体结果</h3>
+      {% if has_search %}
+        <div class="text-muted small">共 {{ result["total"] }} 个主体。点击蓝色主体名称展开官方记录详情。</div>
+      {% else %}
+        <div class="text-muted small">请输入综合关键词，或切换到高级字段检索后填写至少一个字段。</div>
+      {% endif %}
+    </div>
+    {% if has_search and result["pages"] > 1 %}
+      <div class="text-muted small">第 {{ result["page"] }} / {{ result["pages"] }} 页</div>
+    {% endif %}
+  </div>
+
+  {% if has_search and result["items"] %}
+    <div class="subject-results">
+      {% for item in result["items"] %}
+        {% set collapse_id = "subject-result-" ~ loop.index %}
+        <article class="subject-result">
+          <div class="subject-result-summary">
+            <div class="subject-result-title">
+              <a class="subject-name-link" data-bs-toggle="collapse" href="#{{ collapse_id }}" role="button" aria-expanded="false" aria-controls="{{ collapse_id }}">
+                {{ item.primary_name or "未命名主体" }}
+              </a>
+              <div class="small text-muted mt-1">{{ item.aggregation_method }} · {{ item.record_count }} 条官方记录</div>
+            </div>
+            <div class="subject-result-meta">
+              <span class="badge text-bg-light border">{{ item.subject_type_label }}</span>
+              {% if item.country_primary or item.countries_text %}
+                <span class="badge text-bg-light border">主体国家/地区：{{ item.countries_text or item.country_primary_label }}</span>
+              {% endif %}
+              {% for source in item.source_summaries %}
+                <span class="badge text-bg-primary">{{ source.jurisdiction_label }} · {{ source.source_label }}</span>
+              {% endfor %}
+              {% if item.chinese_name %}
+                <span class="badge text-bg-success">中文名：{{ item.chinese_name }}</span>
+              {% endif %}
+              <span class="badge text-bg-secondary">
+                核对：{{ item.verification_status_label }}
+                {% if item.verification_status != "pending" and item.manual_updated_at %}
+                  · {{ item.manual_updated_at.strftime("%Y-%m-%d %H:%M") }}
+                {% endif %}
+              </span>
+            </div>
+          </div>
+
+          <div class="collapse mt-3" id="{{ collapse_id }}">
+            <div class="subject-detail-grid">
+              {% for record in item.records %}
+                <div class="official-record-block">
+                  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                      <div class="fw-semibold">{{ record.name or item.primary_name }}</div>
+                      <div class="small text-muted">{{ record.jurisdiction_label }} · {{ record.source_label }} · {{ record.source }}</div>
+                    </div>
+                    <a class="btn btn-sm btn-outline-secondary" href="/csl/records/{{ record.id }}">打开官方记录页</a>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-sm detail-table mb-0">
+                      <tbody>
+                        <tr><th>措施所属法域</th><td>{{ record.jurisdiction_label }}</td></tr>
+                        <tr><th>清单来源</th><td>{{ record.source }}</td></tr>
+                        <tr><th>清单缩写</th><td>{{ record.source_label }}</td></tr>
+                        <tr><th>主体类型</th><td>{{ record.type_label }}</td></tr>
+                        <tr><th>CSL ID</th><td>{{ record.csl_id or "" }}</td></tr>
+                        <tr><th>Entity Number</th><td>{{ record.entity_number or "" }}</td></tr>
+                        <tr><th>Start Date</th><td>{{ record.start_date or "" }}</td></tr>
+                        <tr><th>End Date</th><td>{{ record.end_date or "" }}</td></tr>
+                        <tr><th>Federal Register Notice</th><td>{{ record.federal_register_notice or "" }}</td></tr>
+                        <tr><th>Programs</th><td>{{ record.programs_text or "" }}</td></tr>
+                        <tr><th>License Requirement</th><td>{{ record.license_requirement or "" }}</td></tr>
+                        <tr><th>License Policy</th><td>{{ record.license_policy or "" }}</td></tr>
+                        <tr>
+                          <th>Source List URL</th>
+                          <td>{% if record.source_list_url %}<a href="{{ record.source_list_url }}">{{ record.source_list_url }}</a>{% endif %}</td>
+                        </tr>
+                        <tr>
+                          <th>Source Information URL</th>
+                          <td>{% if record.source_information_url %}<a href="{{ record.source_information_url }}">{{ record.source_information_url }}</a>{% endif %}</td>
+                        </tr>
+                        <tr>
+                          <th>Alternative Names</th>
+                          <td>
+                            {% for name in record.alt_names %}
+                              <div>{{ name }}</div>
+                            {% else %}
+                              <span class="text-muted">无</span>
+                            {% endfor %}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th>Addresses</th>
+                          <td>
+                            {% for address in record.addresses %}
+                              <div class="mb-2">
+                                <div>{{ address.raw_address or "" }}</div>
+                                <div class="small text-muted">{{ address.city or "" }} {{ address.state or "" }} {{ address.postal_code or "" }} {{ address.country_label or "" }}</div>
+                              </div>
+                            {% else %}
+                              <span class="text-muted">无</span>
+                            {% endfor %}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th>Identifiers</th>
+                          <td>
+                            {% for identifier in record.identifiers %}
+                              <div>{{ identifier.id_type or "ID" }}：{{ identifier.id_value }}{% if identifier.country_label %} · {{ identifier.country_label }}{% endif %}</div>
+                            {% else %}
+                              <span class="text-muted">无</span>
+                            {% endfor %}
+                          </td>
+                        </tr>
+                        <tr><th>Remarks</th><td>{{ record.remarks or "" }}</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if result["pages"] > 1 %}
+      <nav class="mt-3" aria-label="主体结果分页">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if result['page'] <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ request.url.include_query_params(page=result['page'] - 1) }}">上一页</a>
+          </li>
+          {% for page_no in range(1, result["pages"] + 1) %}
+            {% if page_no == 1 or page_no == result["pages"] or (page_no >= result["page"] - 2 and page_no <= result["page"] + 2) %}
+              <li class="page-item {% if page_no == result['page'] %}active{% endif %}">
+                <a class="page-link" href="{{ request.url.include_query_params(page=page_no) }}">{{ page_no }}</a>
+              </li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if result['page'] >= result['pages'] %}disabled{% endif %}">
+            <a class="page-link" href="{{ request.url.include_query_params(page=result['page'] + 1) }}">下一页</a>
+          </li>
+        </ul>
+      </nav>
+    {% endif %}
+  {% elif has_search %}
+    <div class="empty-state">没有匹配的主体。可以减少高级字段条件，或改用综合检索。</div>
+  {% else %}
+    <div class="empty-state">默认不展示全部主体，避免一次加载两万多条记录。请输入检索条件后再查看结果。</div>
+  {% endif %}
+</section>
+
+<script>
+  const simpleRadio = document.getElementById("mode-simple");
+  const advancedRadio = document.getElementById("mode-advanced");
+  const simpleFields = document.getElementById("simple-search-fields");
+  const advancedFields = document.getElementById("advanced-search-fields");
+
+  function setFieldsetState() {
+    const advanced = advancedRadio.checked;
+    simpleFields.disabled = advanced;
+    advancedFields.disabled = !advanced;
+    advancedFields.classList.toggle("is-disabled", !advanced);
+    simpleFields.classList.toggle("is-disabled", advanced);
+  }
+
+  simpleRadio.addEventListener("change", setFieldsetState);
+  advancedRadio.addEventListener("change", setFieldsetState);
+  setFieldsetState();
+</script>
+{% endblock %}

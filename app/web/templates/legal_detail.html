@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card mb-4">
+  <div class="card-header fw-bold">法律文本 / 公告详情</div>
+  <div class="card-body">
+    <h3>{{ document.title }}</h3>
+    <p class="text-muted">{{ document.jurisdiction }} · {{ document.authority }} · {{ document.published_date }}</p>
+    <p>
+      <span class="badge text-bg-{{ 'success' if document.content_status == 'ready' else 'warning' }}">{{ document.content_status }}</span>
+      <span class="text-muted">正文长度：{{ document.content_length }}</span>
+    </p>
+    {% if document.content_error %}
+      <div class="alert alert-warning">{{ document.content_error }}</div>
+    {% endif %}
+    <p>{{ document.abstract }}</p>
+    <a class="btn btn-outline-primary" href="{{ document.official_url }}">原文链接</a>
+    {% if document.markdown_path %}
+      <a class="btn btn-outline-secondary" href="/legal/documents/{{ document.id }}/markdown">本地 Markdown</a>
+    {% endif %}
+    <div class="mt-3">
+      <div class="small text-muted">正文抓取 URL</div>
+      <div class="path-text">{{ document.fetched_content_url or "" }}</div>
+      <div class="small text-muted mt-2">Raw 归档</div>
+      <div class="path-text">{{ document.raw_file_path or "" }}</div>
+      <div class="small text-muted mt-2">Markdown 归档</div>
+      <div class="path-text">{{ document.markdown_path or "无可用 Markdown" }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header fw-bold">版本记录</div>
+  <div class="card-body table-responsive">
+    <table class="table table-sm">
+      <thead><tr><th>版本</th><th>抓取时间</th><th>Hash</th><th>Markdown</th></tr></thead>
+      <tbody>
+      {% for version in document.versions %}
+        <tr><td>{{ version.version_no }}</td><td>{{ version.fetched_at }}</td><td>{{ version.content_hash }}</td><td>{{ version.markdown_path }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

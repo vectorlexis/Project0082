@@ -1,0 +1,175 @@
+body {
+  background: #f7f8fa;
+}
+
+.navbar-brand {
+  font-weight: 700;
+}
+
+.metric {
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+pre.raw-json {
+  max-height: 620px;
+  overflow: auto;
+  background: #111827;
+  color: #f9fafb;
+  padding: 1rem;
+  border-radius: 6px;
+}
+
+.table td,
+.table th {
+  vertical-align: middle;
+}
+
+.table-wide-cell {
+  max-width: 280px;
+}
+
+.path-text {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 0.85rem;
+}
+
+.search-workbench,
+.result-surface {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 1rem;
+}
+
+.advanced-search-panel {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 1rem;
+}
+
+fieldset.is-disabled {
+  opacity: 0.5;
+}
+
+.subject-results {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.subject-result {
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 0.875rem;
+  background: #fff;
+}
+
+.subject-result-summary {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(260px, 2fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.subject-name-link {
+  font-weight: 600;
+}
+
+.subject-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.official-record-block {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 0.875rem;
+  margin-top: 0.875rem;
+}
+
+.detail-table {
+  table-layout: fixed;
+}
+
+.detail-table th {
+  width: 220px;
+  background: #f8f9fa;
+  font-weight: 600;
+}
+
+.detail-table td {
+  overflow-wrap: anywhere;
+}
+
+.empty-state {
+  border: 1px dashed #ced4da;
+  border-radius: 6px;
+  padding: 1.25rem;
+  color: #6c757d;
+  background: #fafafa;
+}
+
+.regulatory-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.regulatory-item {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 1rem;
+}
+
+.tag-cloud,
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.content-preview {
+  max-height: 520px;
+  overflow: auto;
+  white-space: pre-wrap;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 1rem;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 0.9rem;
+}
+
+.manual-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.manual-form-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+form[data-manual-form] :disabled {
+  cursor: default;
+  background-color: #f8f9fa;
+  color: #495057;
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .subject-result-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .subject-result-meta {
+    justify-content: flex-start;
+  }
+
+  .detail-table th {
+    width: 150px;
+  }
+}

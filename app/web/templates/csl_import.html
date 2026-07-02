@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header fw-bold">上传 CSL JSON</div>
+      <div class="card-body">
+        <form method="post" action="/csl/import-page" enctype="multipart/form-data">
+          <div class="mb-3">
+            <input class="form-control" type="file" name="file" accept=".json,application/json" required>
+          </div>
+          <button class="btn btn-primary">上传并导入</button>
+        </form>
+        {% if result %}
+          <hr>
+          <h5>导入结果</h5>
+          <table class="table table-sm">
+            {% for key, value in result.items() %}
+              <tr><th>{{ key }}</th><td>{{ value }}</td></tr>
+            {% endfor %}
+          </table>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

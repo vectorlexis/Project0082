@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header fw-bold">官方字段</div>
+      <div class="card-body">
+        <h3>{{ record.name }}</h3>
+        <p class="text-muted">{{ record.source }} · {{ record.type }} · {{ country_display(record.country_primary) or "国家/地区未识别" }}</p>
+        {% if record.subject_link %}
+          <div class="alert alert-info">
+            该官方记录已归入主体：
+            <a href="/csl/subjects/{{ record.subject_link.subject_id }}">{{ record.subject_link.subject.primary_name }}</a>。
+            主体汇总页用于把同一业务主体在不同官方清单中的多条记录集中查看和人工核对，避免逐条重复处理。
+          </div>
+        {% endif %}
+        <table class="table table-sm">
+          <tr><th>CSL ID</th><td>{{ record.csl_id }}</td></tr>
+          <tr><th>Entity Number</th><td>{{ record.entity_number }}</td></tr>
+          <tr><th>Programs</th><td>{{ record.programs_text }}</td></tr>
+          <tr><th>License Requirement</th><td>{{ record.license_requirement }}</td></tr>
+          <tr><th>License Policy</th><td>{{ record.license_policy }}</td></tr>
+          <tr><th>Federal Register Notice</th><td>{{ record.federal_register_notice }}</td></tr>
+          <tr><th>Remarks</th><td>{{ record.remarks }}</td></tr>
+        </table>
+        <a class="btn btn-outline-secondary" href="/csl/records/{{ record.id }}/raw">查看原始 JSON</a>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header fw-bold">名称与别名</div>
+      <ul class="list-group list-group-flush">
+        {% for name in record.names %}
+          <li class="list-group-item">{{ name.name }} <span class="badge text-bg-secondary">{{ name.name_type }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header fw-bold">地址</div>
+      <div class="card-body table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th>地址</th><th>城市</th><th>州/省</th><th>邮编</th><th>国家</th></tr></thead>
+          <tbody>{% for address in record.addresses %}<tr><td>{{ address.raw_address }}</td><td>{{ address.city }}</td><td>{{ address.state }}</td><td>{{ address.postal_code }}</td><td>{{ country_display(address.country) or "" }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-bold">身份资料</div>
+      <div class="card-body table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th>类型</th><th>值</th><th>国家</th><th>签发</th><th>到期</th></tr></thead>
+          <tbody>{% for ident in record.identifiers %}<tr><td>{{ ident.id_type }}</td><td>{{ ident.id_value }}</td><td>{{ country_display(ident.country) or "" }}</td><td>{{ ident.issue_date }}</td><td>{{ ident.expiration_date }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between gap-2">
+        <span class="fw-bold">人工核对</span>
+        <button class="btn btn-sm btn-outline-primary" type="button" data-manual-edit>编辑</button>
+      </div>
+      <div class="card-body">
+        {% set m = record.manual_enrichment %}
+        {% set status_labels = {"pending": "未核对", "verified": "已核对", "rejected": "已排除", "needs_review": "需复核"} %}
+        {% set risk_labels = {"unknown": "未评估", "low": "低", "medium": "中", "high": "高", "critical": "严重"} %}
+        {% set status_value = m.verification_status if m else "pending" %}
+        {% set saved_at = m.verified_at if m and m.verified_at else (m.updated_at if m and m.verification_status != "pending" else none) %}
+        <div class="manual-status-row mb-3">
+          <span class="badge text-bg-secondary">核对状态：{{ status_labels.get(status_value, status_value) }}</span>
+          {% if saved_at %}
+            <span class="text-muted small">最近保存：{{ saved_at.strftime("%Y-%m-%d %H:%M") }}</span>
+          {% endif %}
+        </div>
+        <form method="post" action="/csl/records/{{ record.id }}/manual-enrichment-form" data-manual-form>
+          <label class="form-label fw-semibold" for="record_chinese_name">中文名</label>
+          <input class="form-control mb-2" id="record_chinese_name" name="chinese_name" placeholder="人工核对后的中文名称，可选" value="{{ m.chinese_name or '' if m else '' }}" disabled>
+
+          <label class="form-label fw-semibold" for="record_uscc">统一社会信用代码</label>
+          <input class="form-control mb-2" id="record_uscc" name="unified_social_credit_code" placeholder="中国企业统一社会信用代码，可选" value="{{ m.unified_social_credit_code or '' if m else '' }}" disabled>
+
+          <label class="form-label fw-semibold" for="record_taxpayer_id">纳税人识别号</label>
+          <input class="form-control mb-2" id="record_taxpayer_id" name="taxpayer_id" placeholder="如有工商/税务核验信息可填写" value="{{ m.taxpayer_id or '' if m else '' }}" disabled>
+
+          <label class="form-label fw-semibold" for="record_registration_number">注册号</label>
+          <input class="form-control mb-2" id="record_registration_number" name="registration_number" placeholder="企业注册号或登记编号，可选" value="{{ m.registration_number or '' if m else '' }}" disabled>
+
+          <label class="form-label fw-semibold" for="record_legal_representative">法定代表人</label>
+          <input class="form-control mb-2" id="record_legal_representative" name="legal_representative" placeholder="人工核验得到的法定代表人，可选" value="{{ m.legal_representative or '' if m else '' }}" disabled>
+
+          <label class="form-label fw-semibold" for="record_parent_company">母公司</label>
+          <input class="form-control mb-2" id="record_parent_company" name="parent_company" placeholder="上级公司或实际控制方，可选" value="{{ m.parent_company or '' if m else '' }}" disabled>
+
+          <label class="form-label fw-semibold" for="record_manual_risk_level">人工风险等级</label>
+          <select class="form-select mb-2" id="record_manual_risk_level" name="manual_risk_level" disabled>
+            {% for level in ["unknown","low","medium","high","critical"] %}
+              <option value="{{ level }}" {% if m and m.manual_risk_level == level %}selected{% endif %}>{{ risk_labels.get(level, level) }}</option>
+            {% endfor %}
+          </select>
+
+          <label class="form-label fw-semibold" for="record_business_scope">经营范围</label>
+          <textarea class="form-control mb-2" id="record_business_scope" name="business_scope" placeholder="从工商资料或其他证据中核对得到的经营范围，可选" disabled>{{ m.business_scope or '' if m else '' }}</textarea>
+
+          <label class="form-label fw-semibold" for="record_manual_notes">人工备注</label>
+          <textarea class="form-control mb-2" id="record_manual_notes" name="manual_notes" placeholder="核对过程、疑点、业务判断依据等" disabled>{{ m.manual_notes or '' if m else '' }}</textarea>
+
+          <label class="form-label fw-semibold" for="record_evidence_urls">证据 URL</label>
+          <textarea class="form-control mb-2" id="record_evidence_urls" name="evidence_urls" placeholder="每行一个证据链接，可选" disabled>{{ "\n".join(m.evidence_urls_json or []) if m else '' }}</textarea>
+
+          <label class="form-label fw-semibold" for="record_verified_by">核对人</label>
+          <input class="form-control mb-2" id="record_verified_by" name="verified_by" placeholder="填写执行人工核对的人，可选" value="{{ m.verified_by or '' if m else '' }}" disabled>
+          <div class="manual-form-actions d-none">
+            <button class="btn btn-primary" type="submit">保存</button>
+            <button class="btn btn-outline-secondary" type="button" data-manual-cancel>取消</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll("[data-manual-form]").forEach((form) => {
+    const card = form.closest(".card");
+    const editButton = card.querySelector("[data-manual-edit]");
+    const cancelButton = form.querySelector("[data-manual-cancel]");
+    const actions = form.querySelector(".manual-form-actions");
+    const fields = form.querySelectorAll("input, select, textarea");
+
+    function setEditing(editing) {
+      fields.forEach((field) => field.disabled = !editing);
+      actions.classList.toggle("d-none", !editing);
+      editButton.classList.toggle("d-none", editing);
+    }
+
+    editButton.addEventListener("click", () => setEditing(true));
+    cancelButton.addEventListener("click", () => window.location.reload());
+    setEditing(false);
+  });
+</script>
+{% endblock %}
